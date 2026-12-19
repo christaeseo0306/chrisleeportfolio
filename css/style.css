@@ -343,10 +343,15 @@ img {
   .sidebar__theme {
     margin-top: auto;
   }
+
+  /* While it's hidden the back-to-top button would still hold a row open
+     between the nav and the credit — 22px plus a flex gap either side. The
+     negative margin cancels one of those gaps so the credit keeps the 14px
+     offset it was designed with, and the height animates back on compact. */
 }
 
 @media (min-width: 901px) {
-  body.compact {
+body.compact {
     --side: 168px;
   }
 
@@ -397,6 +402,7 @@ img {
     opacity: 0;
     pointer-events: none;
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -406,11 +412,8 @@ img {
   .sidebar__photo img,
   .sidebar__nav,
   .sidebar__nav a,
-  .sidebar__credit {
-    transition: none;
-  }
-
-  /* no spin when motion is reduced: the swap still happens, just instantly */
+  .sidebar__credit,
+/* no spin when motion is reduced: the swap still happens, just instantly */
   body.compact .sidebar__photo {
     transform: none;
   }
@@ -558,6 +561,7 @@ img {
   background-color: var(--surface-hover);
 }
 
+/* Experimental (local-only): shared-element transition into the case study page. */
 .project__frame img.project__shot {
   max-width: 46%;
   border-radius: 4px;
@@ -906,6 +910,184 @@ img {
   width: 100%;
 }
 
+/* Experiments for Design — full-width cards that reveal their caption on hover.
+   The media (a looping video, or a cross-fading stack of stills) sits under a
+   veil that only becomes visible on hover, so the default state is the artwork
+   alone. */
+.experiments {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+}
+
+.experiment {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1038 / 400;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+  isolation: isolate;
+}
+
+.experiment__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Slides are stacked and cross-faded; only the current one is opaque. */
+.experiment__slide {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.experiment__slide.is-current {
+  opacity: 1;
+}
+
+.experiment__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Each layer fades on its own element rather than through a shared parent
+   opacity: on the same element, the blur cross-fades with the tint instead of
+   waiting for a group to composite. */
+.experiment__veil span,
+.experiment__veil::after {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.experiment__veil span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.experiment__veil span:nth-child(1) {
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 24.5%, #000 37.1%);
+  mask-image: linear-gradient(to bottom, transparent 24.5%, #000 37.1%);
+}
+
+.experiment__veil span:nth-child(2) {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 37.1%, #000 49.7%);
+  mask-image: linear-gradient(to bottom, transparent 37.1%, #000 49.7%);
+}
+
+.experiment__veil span:nth-child(3) {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 49.7%, #000 62.3%);
+  mask-image: linear-gradient(to bottom, transparent 49.7%, #000 62.3%);
+}
+
+.experiment__veil span:nth-child(4) {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 62.3%, #000 74.8%);
+  mask-image: linear-gradient(to bottom, transparent 62.3%, #000 74.8%);
+}
+
+.experiment__veil span:nth-child(5) {
+  backdrop-filter: blur(17px);
+  -webkit-backdrop-filter: blur(17px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 74.8%, #000 87.4%);
+  mask-image: linear-gradient(to bottom, transparent 74.8%, #000 87.4%);
+}
+
+.experiment__veil span:nth-child(6) {
+  backdrop-filter: blur(34px);
+  -webkit-backdrop-filter: blur(34px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 87.4%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 87.4%, #000 100%);
+}
+
+/* The darkening gradient sits above every blur layer so it tints the result
+   rather than being blurred by the layers below it. */
+.experiment__veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.4) 70%);
+}
+
+.experiment__caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(20px, 4vw, 60px);
+  padding: 0 clamp(20px, 5.8%, 60px) clamp(18px, 6.4%, 36px);
+  color: #fff;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.experiment:hover .experiment__veil span,
+.experiment:hover .experiment__veil::after,
+.experiment:focus-within .experiment__veil span,
+.experiment:focus-within .experiment__veil::after {
+  opacity: 1;
+}
+
+.experiment:hover .experiment__caption,
+.experiment:focus-within .experiment__caption {
+  opacity: 1;
+  transform: none;
+}
+
+.experiment__title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(20px, 2.8vw, 40px);
+  line-height: 1.15;
+  margin: 0;
+  max-width: 590px;
+}
+
+.experiment__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: right;
+  flex: none;
+}
+
+.experiment__role {
+  font-size: clamp(14px, 1.7vw, 24px);
+  margin: 0;
+}
+
+.experiment__kind {
+  font-size: clamp(11px, 1.05vw, 15px);
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiment__veil span,
+  .experiment__veil::after,
+  .experiment__caption,
+  .experiment__slide {
+    transition: none;
+  }
+}
+
+/* The old masonry grid and paired videos. index.html no longer uses them, but
+   experiments/anchored-scroll.html still does and has no styles of its own. */
 .events__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
